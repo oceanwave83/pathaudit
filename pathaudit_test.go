@@ -1,0 +1,102 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestAuditOKAndDuplicate(t *testing.T) {
+	dir := t.TempDir()
+	a := filepath.Join(dir, "a")
+	b := filepath.Join(dir, "b")
+	if err := os.Mkdir(a, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(b, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	sep := string(os.PathListSeparator)
+	path := strings.Join([]string{a, b, a}, sep)
+	report := Audit(path, sep)
+
+	if len(report.Entries) != 3 {
+		t.Fatalf("expected 3 entries, got %d", len(report.Entries))
+	}
+	if report.Entries[0].Status != "ok" || report.Entries[1].Status != "ok" {
+		t.Fatalf("expected first two entries to be ok")
+	}
+	if report.Entries[2].Status != "duplicate" {
+		t.Fatalf("expected duplicate status, got %s", report.Entries[2].Status)
+	}
+	if report.Issues != 1 {
+		t.Fatalf("expected 1 issue, got %d", report.Issues)
+	}
+	if report.CleanedPath(false) != strings.Join([]string{a, b}, sep) {
+		t.Fatalf("unexpected cleaned path: %s", report.CleanedPath(false))
+	}
+}
+
+func TestMissingAndNotDir(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "file.txt")
+	if err := os.WriteFile(file, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	sep := string(os.PathListSeparator)
+	path := strings.Join([]string{filepath.Join(dir, "missing"), file}, sep)
+	report := Audit(path, sep)
+
+	if report.Entries[0].Status != "missing" {
+		t.Fatalf("expected missing status, got %s", report.Entries[0].Status)
+	}
+	if report.Entries[1].Status != "notdir" {
+		t.Fatalf("expected notdir status, got %s", report.Entries[1].Status)
+	}
+	if report.Issues != 2 {
+		t.Fatalf("expected 2 issues, got %d", report.Issues)
+	}
+	if report.CleanedPath(false) != "" {
+		t.Fatalf("expected empty cleaned path, got %s", report.CleanedPath(false))
+	}
+	if report.CleanedPath(true) != strings.Join([]string{filepath.Join(dir, "missing"), file}, sep) {
+		t.Fatalf("unexpected keep-invalid cleaned path: %s", report.CleanedPath(true))
+	}
+}
+
+func TestEmptyPath(t *testing.T) {
+	sep := string(os.PathListSeparator)
+	report := Audit("", sep)
+	if len(report.Entries) != 0 {
+		t.Fatalf("expected no entries, got %d", len(report.Entries))
+	}
+	if report.CleanedPath(false) != "" {
+		t.Fatalf("expected empty cleaned path, got %s", report.CleanedPath(false))
+	}
+}
+
+func TestEmptyEntry(t *testing.T) {
+	dir := t.TempDir()
+	a := filepath.Join(dir, "a")
+	if err := os.Mkdir(a, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	sep := string(os.PathListSeparator)
+	path := sep + a + sep
+	report := Audit(path, sep)
+	if len(report.Entries) != 3 {
+		t.Fatalf("expected 3 entries, got %d", len(report.Entries))
+	}
+	if report.Entries[0].Status != "empty" {
+		t.Fatalf("expected empty status, got %s", report.Entries[0].Status)
+	}
+	if report.Entries[2].Status != "duplicate" {
+		t.Fatalf("expected duplicate empty status, got %s", report.Entries[2].Status)
+	}
+	if report.CleanedPath(false) != a {
+		t.Fatalf("unexpected cleaned path: %s", report.CleanedPath(false))
+	}
+}

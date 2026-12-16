@@ -1,2 +1,72 @@
 # pathaudit
-A small Go command-line tool that audits PATH entries for duplicates, missing directories, files, inaccessible paths, and empty entries, with JSON output and cleaned PATH generation.
+
+`pathaudit` is a small command-line tool that inspects a `PATH`-style list of
+directories. It reports duplicate, missing, non-directory, inaccessible, and
+empty entries, and can print a cleaned version of the list.
+
+## Build
+
+```sh
+go build -o pathaudit .
+```
+
+## Usage
+
+Audit the current `PATH`:
+
+```sh
+./pathaudit
+```
+
+Audit an explicit value:
+
+```sh
+./pathaudit --path "/usr/local/bin:/usr/bin:/bin"
+```
+
+Print machine-readable JSON:
+
+```sh
+./pathaudit --json
+```
+
+Print only a cleaned `PATH`:
+
+```sh
+./pathaudit --clean
+```
+
+Keep invalid entries while removing duplicates:
+
+```sh
+./pathaudit --clean --keep-invalid
+```
+
+Fail with exit status 1 when issues are found:
+
+```sh
+./pathaudit --strict
+```
+
+## Example output
+
+```text
+PATH audit: 4 entries, 2 issues
+
+  1. /usr/local/bin                    ok
+  2. /usr/bin                          ok
+  3. /usr/bin                          duplicate: duplicate of entry 2
+  4. /does/not/exist                   missing: path does not exist
+
+Cleaned PATH:
+/usr/local/bin:/usr/bin
+```
+
+## Notes
+
+- Empty entries are treated as issues because they resolve to the current
+directory.
+- The first occurrence of a path is retained by `--clean`; later duplicates
+  are removed.
+- Use `--separator` for platforms or inputs that use a different list
+  separator.
