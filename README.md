@@ -48,6 +48,12 @@ Fail with exit status 1 when issues are found:
 ./pathaudit --strict
 ```
 
+Suppress the default report, which is useful with `--strict` in scripts:
+
+```sh
+./pathaudit --quiet --strict
+```
+
 ## Example output
 
 ```text
@@ -65,7 +71,7 @@ Cleaned PATH:
 ## Notes
 
 - Empty entries are treated as issues because they resolve to the current
-directory.
+  directory.
 - The first occurrence of a path is retained by `--clean`; later duplicates
   are removed.
 - Use `--separator` for platforms or inputs that use a different list

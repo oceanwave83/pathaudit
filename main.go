@@ -13,6 +13,7 @@ func main() {
 	asJSON := flag.Bool("json", false, "print machine-readable JSON")
 	cleanOnly := flag.Bool("clean", false, "print only the cleaned PATH")
 	keepInvalid := flag.Bool("keep-invalid", false, "keep invalid entries when cleaning")
+	quiet := flag.Bool("quiet", false, "suppress the default human-readable report")
 	strict := flag.Bool("strict", false, "exit with status 1 when issues are found")
 	flag.Parse()
 
@@ -28,7 +29,7 @@ func main() {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(2)
 		}
-	} else {
+	} else if !*quiet {
 		printReport(report)
 	}
 
