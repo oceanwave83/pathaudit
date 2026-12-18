@@ -1,6 +1,7 @@
 package main
 
 import (
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -98,5 +99,44 @@ func TestEmptyEntry(t *testing.T) {
 	}
 	if report.CleanedPath(false) != a {
 		t.Fatalf("unexpected cleaned path: %s", report.CleanedPath(false))
+	}
+}
+
+func TestInaccessible(t *testing.T) {
+	dir := t.TempDir()
+	inaccessible := filepath.Join(dir, "noaccess")
+	if err := os.Mkdir(inaccessible, 0o000); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = os.Chmod(inaccessible, 0o700)
+	})
+
+	// Skip environments where mode 0000 does not make the directory unreadable,
+	// such as running as root.
+	if f, err := os.Open(inaccessible); err == nil {
+		_, readErr := f.Readdirnames(1)
+		f.Close()
+		if readErr == nil || readErr == io.EOF {
+			t.Skip("inaccessible directory remains readable")
+		}
+	}
+
+	sep := string(os.PathListSeparator)
+	report := Audit(inaccessible, sep)
+	if len(report.Entries) != 1 {
+		t.Fatalf("expected 1 entry, got %d", len(report.Entries))
+	}
+	if report.Entries[0].Status != "inaccessible" {
+		t.Fatalf("expected inaccessible status, got %s", report.Entries[0].Status)
+	}
+	if report.Issues != 1 {
+		t.Fatalf("expected 1 issue, got %d", report.Issues)
+	}
+	if report.CleanedPath(false) != "" {
+		t.Fatalf("expected empty cleaned path, got %s", report.CleanedPath(false))
+	}
+	if report.CleanedPath(true) != inaccessible {
+		t.Fatalf("unexpected keep-invalid cleaned path: %s", report.CleanedPath(true))
 	}
 }

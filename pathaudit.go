@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -74,6 +75,22 @@ func Audit(value, sep string) Report {
 			} else if !info.IsDir() {
 				status = "notdir"
 				message = "path is not a directory"
+			} else {
+				// os.Stat can succeed for directories that cannot actually be
+				// read or traversed. Open and read one entry to verify that the
+				// directory is usable as a PATH entry.
+				f, err := os.Open(raw)
+				if err != nil {
+					status = "inaccessible"
+					message = err.Error()
+				} else {
+					_, readErr := f.Readdirnames(1)
+					f.Close()
+					if readErr != nil && readErr != io.EOF {
+						status = "inaccessible"
+						message = readErr.Error()
+					}
+				}
 			}
 		}
 
