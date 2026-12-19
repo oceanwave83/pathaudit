@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"syscall"
 )
 
 type Entry struct {
@@ -78,17 +79,30 @@ func Audit(value, sep string) Report {
 			} else {
 				// os.Stat can succeed for directories that cannot actually be
 				// read or traversed. Open and read one entry to verify that the
-				// directory is usable as a PATH entry.
+				// directory is usable as a PATH entry. For directories that
+				// contain an entry, stating that entry also verifies search
+				// (execute) permission. Empty directories are checked directly
+				// for execute permission on platforms where that is meaningful.
 				f, err := os.Open(raw)
 				if err != nil {
 					status = "inaccessible"
 					message = err.Error()
 				} else {
-					_, readErr := f.Readdirnames(1)
+					names, readErr := f.Readdirnames(1)
 					f.Close()
 					if readErr != nil && readErr != io.EOF {
 						status = "inaccessible"
 						message = readErr.Error()
+					} else if len(names) > 0 {
+						if _, err := os.Lstat(filepath.Join(raw, names[0])); err != nil {
+							status = "inaccessible"
+							message = err.Error()
+						}
+					} else if runtime.GOOS != "windows" {
+						if err := syscall.Access(raw, syscall.X_OK); err != nil {
+							status = "inaccessible"
+							message = err.Error()
+						}
 					}
 				}
 			}
