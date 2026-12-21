@@ -76,3 +76,5 @@ Cleaned PATH:
   are removed.
 - Use `--separator` for platforms or inputs that use a different list
   separator.
+- A directory is considered accessible only when it can be opened, read, and
+  searched. On Unix-like systems, this includes execute permission.

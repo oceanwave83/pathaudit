@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -88,7 +89,7 @@ func Audit(value, sep string) Report {
 				} else {
 					_, readErr := f.Readdirnames(1)
 					f.Close()
-					if readErr != nil && readErr != io.EOF {
+					if readErr != nil && !errors.Is(readErr, io.EOF) {
 						status = "inaccessible"
 						message = readErr.Error()
 					} else if runtime.GOOS != "windows" {

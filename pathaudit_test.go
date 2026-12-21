@@ -1,10 +1,13 @@
 package main
 
 import (
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -117,8 +120,10 @@ func TestInaccessible(t *testing.T) {
 	if f, err := os.Open(inaccessible); err == nil {
 		_, readErr := f.Readdirnames(1)
 		f.Close()
-		if readErr == nil || readErr == io.EOF {
-			t.Skip("inaccessible directory remains readable")
+		if readErr == nil || errors.Is(readErr, io.EOF) {
+			if runtime.GOOS != "windows" && syscall.Access(inaccessible, syscall.X_OK) == nil {
+				t.Skip("inaccessible directory remains usable")
+			}
 		}
 	}
 
@@ -138,5 +143,75 @@ func TestInaccessible(t *testing.T) {
 	}
 	if report.CleanedPath(true) != inaccessible {
 		t.Fatalf("unexpected keep-invalid cleaned path: %s", report.CleanedPath(true))
+	}
+}
+
+func directoryUsable(path string) bool {
+	f, err := os.Open(path)
+	if err != nil {
+		return false
+	}
+	_, readErr := f.Readdirnames(1)
+	f.Close()
+	if readErr != nil && !errors.Is(readErr, io.EOF) {
+		return false
+	}
+	if runtime.GOOS != "windows" {
+		if err := syscall.Access(path, syscall.X_OK); err != nil {
+			return false
+		}
+	}
+	return true
+}
+
+func TestInaccessibleNotReadable(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("permission bits are not enforced on Windows")
+	}
+	dir := t.TempDir()
+	inaccessible := filepath.Join(dir, "execute-only")
+	if err := os.Mkdir(inaccessible, 0o111); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = os.Chmod(inaccessible, 0o700)
+	})
+	if directoryUsable(inaccessible) {
+		t.Skip("inaccessible directory remains usable")
+	}
+
+	sep := string(os.PathListSeparator)
+	report := Audit(inaccessible, sep)
+	if len(report.Entries) != 1 {
+		t.Fatalf("expected 1 entry, got %d", len(report.Entries))
+	}
+	if report.Entries[0].Status != "inaccessible" {
+		t.Fatalf("expected inaccessible status, got %s", report.Entries[0].Status)
+	}
+}
+
+func TestInaccessibleNotExecutable(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("permission bits are not enforced on Windows")
+	}
+	dir := t.TempDir()
+	inaccessible := filepath.Join(dir, "read-only")
+	if err := os.Mkdir(inaccessible, 0o444); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = os.Chmod(inaccessible, 0o700)
+	})
+	if directoryUsable(inaccessible) {
+		t.Skip("inaccessible directory remains usable")
+	}
+
+	sep := string(os.PathListSeparator)
+	report := Audit(inaccessible, sep)
+	if len(report.Entries) != 1 {
+		t.Fatalf("expected 1 entry, got %d", len(report.Entries))
+	}
+	if report.Entries[0].Status != "inaccessible" {
+		t.Fatalf("expected inaccessible status, got %s", report.Entries[0].Status)
 	}
 }
