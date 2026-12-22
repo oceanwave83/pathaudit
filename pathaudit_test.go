@@ -215,3 +215,27 @@ func TestInaccessibleNotExecutable(t *testing.T) {
 		t.Fatalf("expected inaccessible status, got %s", report.Entries[0].Status)
 	}
 }
+
+func TestTrailingSlashFileIsNotDirectory(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "file.txt")
+	if err := os.WriteFile(file, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	sep := string(os.PathListSeparator)
+	report := Audit(file+string(filepath.Separator), sep)
+
+	if len(report.Entries) != 1 {
+		t.Fatalf("expected 1 entry, got %d", len(report.Entries))
+	}
+	if report.Entries[0].Status != "notdir" {
+		t.Fatalf("expected notdir status, got %s", report.Entries[0].Status)
+	}
+	if report.Entries[0].Path != file {
+		t.Fatalf("expected cleaned path %s, got %s", file, report.Entries[0].Path)
+	}
+	if report.CleanedPath(false) != "" {
+		t.Fatalf("expected empty cleaned path, got %s", report.CleanedPath(false))
+	}
+}

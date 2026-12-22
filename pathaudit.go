@@ -65,7 +65,10 @@ func Audit(value, sep string) Report {
 			status = "empty"
 			message = "empty PATH entry resolves to the current directory"
 		} else {
-			info, err := os.Stat(raw)
+			// Clean the entry before inspecting it so trailing slashes and
+			// other redundant path forms are classified consistently.
+			target := cleanedPath(raw)
+			info, err := os.Stat(target)
 			if err != nil {
 				if os.IsNotExist(err) {
 					status = "missing"
@@ -82,7 +85,7 @@ func Audit(value, sep string) Report {
 				// readable. On platforms with POSIX permissions, also verify
 				// execute/search permission directly for every directory,
 				// including non-empty ones.
-				f, err := os.Open(raw)
+				f, err := os.Open(target)
 				if err != nil {
 					status = "inaccessible"
 					message = err.Error()
@@ -93,7 +96,7 @@ func Audit(value, sep string) Report {
 						status = "inaccessible"
 						message = readErr.Error()
 					} else if runtime.GOOS != "windows" {
-						if err := syscall.Access(raw, syscall.X_OK); err != nil {
+						if err := syscall.Access(target, syscall.X_OK); err != nil {
 							status = "inaccessible"
 							message = err.Error()
 						}
