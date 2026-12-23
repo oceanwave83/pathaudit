@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
-	"syscall"
 	"testing"
 )
 
@@ -121,7 +120,7 @@ func TestInaccessible(t *testing.T) {
 		_, readErr := f.Readdirnames(1)
 		f.Close()
 		if readErr == nil || errors.Is(readErr, io.EOF) {
-			if runtime.GOOS != "windows" && syscall.Access(inaccessible, syscall.X_OK) == nil {
+			if runtime.GOOS != "windows" && searchPermission(inaccessible) == nil {
 				t.Skip("inaccessible directory remains usable")
 			}
 		}
@@ -157,7 +156,7 @@ func directoryUsable(path string) bool {
 		return false
 	}
 	if runtime.GOOS != "windows" {
-		if err := syscall.Access(path, syscall.X_OK); err != nil {
+		if err := searchPermission(path); err != nil {
 			return false
 		}
 	}

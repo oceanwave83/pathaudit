@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
-	"syscall"
 )
 
 type Entry struct {
@@ -95,11 +94,9 @@ func Audit(value, sep string) Report {
 					if readErr != nil && !errors.Is(readErr, io.EOF) {
 						status = "inaccessible"
 						message = readErr.Error()
-					} else if runtime.GOOS != "windows" {
-						if err := syscall.Access(target, syscall.X_OK); err != nil {
-							status = "inaccessible"
-							message = err.Error()
-						}
+					} else if err := searchPermission(target); err != nil {
+						status = "inaccessible"
+						message = err.Error()
 					}
 				}
 			}
