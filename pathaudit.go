@@ -33,9 +33,8 @@ func SplitPath(value, sep string) []string {
 }
 
 func normalizePath(p string) string {
-	if p == "" {
-		return ""
-	}
+	// filepath.Clean("") is ".", so an empty entry is normalized to the
+	// current directory for duplicate detection.
 	cleaned := filepath.Clean(p)
 	if runtime.GOOS == "windows" {
 		cleaned = strings.ToLower(cleaned)
@@ -123,11 +122,13 @@ func Audit(value, sep string) Report {
 		})
 	}
 
-	return Report{
+	report := Report{
 		Separator: sep,
 		Entries:   entries,
 		Issues:    issues,
 	}
+	report.Cleaned = report.CleanedPath(false)
+	return report
 }
 
 func (r Report) CleanedPath(keepInvalid bool) string {

@@ -71,7 +71,8 @@ Cleaned PATH:
 ## Notes
 
 - Empty entries are treated as issues because they resolve to the current
-  directory.
+  directory. They are also treated as the current directory (`.`) when
+  detecting duplicates.
 - The first occurrence of a path is retained by `--clean`; later duplicates
   are removed.
 - Use `--separator` for platforms or inputs that use a different list

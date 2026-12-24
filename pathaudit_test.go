@@ -104,6 +104,29 @@ func TestEmptyEntry(t *testing.T) {
 	}
 }
 
+func TestEmptyAndDotAreDuplicates(t *testing.T) {
+	sep := string(os.PathListSeparator)
+	report := Audit(sep+".", sep)
+	if len(report.Entries) != 2 {
+		t.Fatalf("expected 2 entries, got %d", len(report.Entries))
+	}
+	if report.Entries[0].Status != "empty" {
+		t.Fatalf("expected empty status, got %s", report.Entries[0].Status)
+	}
+	if report.Entries[1].Status != "duplicate" {
+		t.Fatalf("expected duplicate status, got %s", report.Entries[1].Status)
+	}
+	if report.Issues != 2 {
+		t.Fatalf("expected 2 issues, got %d", report.Issues)
+	}
+	if report.Cleaned != "." {
+		t.Fatalf("expected cleaned path ., got %s", report.Cleaned)
+	}
+	if report.CleanedPath(false) != "." {
+		t.Fatalf("unexpected cleaned path: %s", report.CleanedPath(false))
+	}
+}
+
 func TestInaccessible(t *testing.T) {
 	dir := t.TempDir()
 	inaccessible := filepath.Join(dir, "noaccess")
