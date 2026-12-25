@@ -73,8 +73,9 @@ Cleaned PATH:
 - Empty entries are treated as issues because they resolve to the current
   directory. They are also treated as the current directory (`.`) when
   detecting duplicates.
-- The first occurrence of a path is retained by `--clean`; later duplicates
-  are removed.
+- `--clean` removes duplicates. If an earlier occurrence is skipped, such as
+  an empty or invalid entry without `--keep-invalid`, the first retained
+  occurrence is kept instead.
 - Use `--separator` for platforms or inputs that use a different list
   separator.
 - A directory is considered accessible only when it can be opened, read, and

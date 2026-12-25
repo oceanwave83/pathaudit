@@ -16,6 +16,10 @@ type Entry struct {
 	Path    string `json:"path"`
 	Status  string `json:"status"`
 	Message string `json:"message,omitempty"`
+
+	// originalStatus preserves the entry's classification before duplicate
+	// detection overrides Status. It is used when generating a cleaned PATH.
+	originalStatus string `json:"-"`
 }
 
 type Report struct {
@@ -101,6 +105,10 @@ func Audit(value, sep string) Report {
 			}
 		}
 
+		// Preserve the classification before duplicate detection may replace
+		// Status with "duplicate".
+		originalStatus := status
+
 		normalized := normalizePath(raw)
 		if first, ok := seen[normalized]; ok {
 			status = "duplicate"
@@ -114,11 +122,12 @@ func Audit(value, sep string) Report {
 		}
 
 		entries = append(entries, Entry{
-			Index:   i + 1,
-			Raw:     raw,
-			Path:    cleanedPath(raw),
-			Status:  status,
-			Message: message,
+			Index:          i + 1,
+			Raw:            raw,
+			Path:           cleanedPath(raw),
+			Status:         status,
+			Message:        message,
+			originalStatus: originalStatus,
 		})
 	}
 
@@ -132,7 +141,9 @@ func Audit(value, sep string) Report {
 }
 
 func (r Report) CleanedPath(keepInvalid bool) string {
-	seen := make(map[string]bool)
+	// Track paths that have already been retained in the cleaned result.
+	// A duplicate whose earlier occurrence was skipped can still be retained.
+	retained := make(map[string]bool)
 	var parts []string
 
 	for _, entry := range r.Entries {
@@ -141,17 +152,22 @@ func (r Report) CleanedPath(keepInvalid bool) string {
 		}
 
 		normalized := normalizePath(entry.Raw)
-		if seen[normalized] {
+		if retained[normalized] {
 			continue
 		}
-		seen[normalized] = true
 
-		keep := entry.Status == "ok"
-		if !keep && keepInvalid && entry.Status != "duplicate" {
+		baseStatus := entry.originalStatus
+		if baseStatus == "" {
+			baseStatus = entry.Status
+		}
+
+		keep := baseStatus == "ok"
+		if !keep && keepInvalid && baseStatus != "duplicate" {
 			keep = true
 		}
 		if keep {
 			parts = append(parts, filepath.Clean(entry.Raw))
+			retained[normalized] = true
 		}
 	}
 
