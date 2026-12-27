@@ -47,9 +47,8 @@ func normalizePath(p string) string {
 }
 
 func cleanedPath(p string) string {
-	if p == "" {
-		return ""
-	}
+	// filepath.Clean("") is ".", so an empty entry is represented as the
+	// current directory, consistent with normalizePath.
 	return filepath.Clean(p)
 }
 

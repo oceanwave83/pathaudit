@@ -261,3 +261,14 @@ func TestTrailingSlashFileIsNotDirectory(t *testing.T) {
 		t.Fatalf("expected empty cleaned path, got %s", report.CleanedPath(false))
 	}
 }
+
+func TestEmptyEntryPathIsCurrentDirectory(t *testing.T) {
+	sep := string(os.PathListSeparator)
+	report := Audit(sep, sep)
+	if len(report.Entries) != 1 {
+		t.Fatalf("expected 1 entry, got %d", len(report.Entries))
+	}
+	if report.Entries[0].Path != "." {
+		t.Fatalf("expected path ., got %s", report.Entries[0].Path)
+	}
+}
