@@ -73,6 +73,7 @@ Cleaned PATH:
 - Empty entries are treated as issues because they resolve to the current
   directory. They are also treated as the current directory (`.`) when
   detecting duplicates.
+- With `--keep-invalid`, empty entries are retained as `.`.
 - `--clean` removes duplicates. If an earlier occurrence is skipped, such as
   an empty or invalid entry without `--keep-invalid`, the first retained
   occurrence is kept instead.

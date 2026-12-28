@@ -272,3 +272,14 @@ func TestEmptyEntryPathIsCurrentDirectory(t *testing.T) {
 		t.Fatalf("expected path ., got %s", report.Entries[0].Path)
 	}
 }
+
+func TestKeepInvalidEmptyEntry(t *testing.T) {
+	sep := string(os.PathListSeparator)
+	report := Audit(sep, sep)
+	if report.CleanedPath(true) != "." {
+		t.Fatalf("expected cleaned path ., got %s", report.CleanedPath(true))
+	}
+	if report.CleanedPath(false) != "" {
+		t.Fatalf("expected empty cleaned path, got %s", report.CleanedPath(false))
+	}
+}

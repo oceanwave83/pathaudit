@@ -146,10 +146,6 @@ func (r Report) CleanedPath(keepInvalid bool) string {
 	var parts []string
 
 	for _, entry := range r.Entries {
-		if entry.Raw == "" {
-			continue
-		}
-
 		normalized := normalizePath(entry.Raw)
 		if retained[normalized] {
 			continue
